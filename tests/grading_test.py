@@ -99,9 +99,18 @@ def server():
     db_arg = link_db_into_root()
     proc = subprocess.Popen(
         [sys.executable, "localwiki.py", "--db", db_arg, "--port", str(PORT)],
-        cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
     )
-    if not wait_for_server():
+
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            out = proc.stdout.read() if proc.stdout else ""
+            pytest.exit(f"локальный сервер упал при запуске:\n{out}", returncode=1)
+        if wait_for_server(timeout=1):
+            break
+        time.sleep(0.2)
+    else:
         proc.terminate()
         pytest.exit("локальный сервер не поднялся на 127.0.0.1:8765", returncode=1)
     yield BASE

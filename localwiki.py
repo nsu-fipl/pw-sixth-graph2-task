@@ -137,6 +137,13 @@ def main():
     if a.db == "wiki.sqlite":
         bootstrap.ensure_database()
 
+    # Если на порту висит прошлый запуск нашего сервера — снимаем его,
+    # иначе bind упадёт с "Address already in use".
+    if not bootstrap.free_port(a.port):
+        raise SystemExit(
+            f"порт {a.port} занят другим приложением. Освободите его и запустите снова."
+        )
+
     DB, DELAY = a.db, a.delay
     BASE = "http://127.0.0.1:%d" % a.port
     RNG.seed(a.seed)
