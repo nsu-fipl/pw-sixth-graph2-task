@@ -4,6 +4,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 
@@ -11,6 +12,9 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "wiki.sqlite")
+
+TMP_DB = os.path.join(tempfile.gettempdir(), "wikilab_wiki.sqlite")
+
 PORT = 8765
 BASE = f"http://127.0.0.1:{PORT}"
 
@@ -42,13 +46,59 @@ def wait_for_server(timeout=30):
     return False
 
 
+def download_db():
+    """Качает базу в tmp, если её там ещё нет."""
+    sys.path.insert(0, ROOT)
+    import bootstrap
+
+    print(f"\nБазы нет в {TMP_DB} — скачиваю со {bootstrap.DB_URL}")
+    tmp = TMP_DB + ".part"
+    try:
+        with urllib.request.urlopen(
+                bootstrap.DB_URL, timeout=60, context=bootstrap.ssl_context()) as resp, \
+                open(tmp, "wb") as out:
+            total = int(resp.headers.get("Content-Length") or 0)
+            done = 0
+            while True:
+                chunk = resp.read(1 << 20)
+                if not chunk:
+                    break
+                out.write(chunk)
+                done += len(chunk)
+                if total:
+                    sys.stdout.write(
+                        f"\r  {done / 1e6:6.1f} / {total / 1e6:.0f} МБ "
+                        f"({100.0 * done / total:4.1f}%)")
+                    sys.stdout.flush()
+    except Exception as exc:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        pytest.exit(f"не удалось скачать базу статей: {exc}", returncode=1)
+    sys.stdout.write("\n")
+    os.replace(tmp, TMP_DB)
+
+
+def link_db_into_root():
+    if os.path.islink(DB):
+        os.remove(DB)
+    elif os.path.exists(DB):
+        return DB
+
+    try:
+        os.symlink(TMP_DB, DB)
+        return DB
+    except (OSError, NotImplementedError):
+        return TMP_DB
+
+
 @pytest.fixture(scope="session", autouse=True)
 def server():
-    if not os.path.exists(DB):
-        pytest.exit(f"нет файла базы {DB} — скачайте архив статей из задания",
-                    returncode=1)
+    if not os.path.exists(TMP_DB):
+        download_db()
+
+    db_arg = link_db_into_root()
     proc = subprocess.Popen(
-        [sys.executable, "localwiki.py", "--db", "wiki.sqlite", "--port", str(PORT)],
+        [sys.executable, "localwiki.py", "--db", db_arg, "--port", str(PORT)],
         cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     if not wait_for_server():
@@ -83,7 +133,7 @@ def run_solution(sid):
 def test_grading():
     assert len(STARTS) == 10, f"в списке должно быть 10 статей, а не {len(STARTS)}"
 
-    con = sqlite3.connect(DB)
+    con = sqlite3.connect(TMP_DB)
     cases = [(title, start_id(con, title), expected) for title, expected in STARTS]
     con.close()
 
