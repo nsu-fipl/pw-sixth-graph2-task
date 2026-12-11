@@ -9,7 +9,7 @@ DB_PATH = os.path.join(ROOT, "wiki.sqlite")
 PORT = 8765
 BASE = f"http://127.0.0.1:{PORT}"
 
-DB_URL = "https://github.com/nsu-fipl/pw-sixth-task-graph2/releases/download/v1/wiki.sqlite"
+DB_URL = "https://github.com/nsu-fipl/pw-sixth-graph2-task/releases/download/v1/wiki.sqlite"
 
 REQUIREMENTS = ["scrapy"]
 
