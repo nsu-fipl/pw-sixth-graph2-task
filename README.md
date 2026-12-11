@@ -14,7 +14,7 @@
 python localwiki.py
 ```
 
-При первом запуске он сам скачает архив со статьями со [страницы релиза]([https://github.com/nsu-fipl/pw-sixth-task-graph2/releases/download/v1/wiki.sqlite](https://github.com/nsu-fipl/pw-sixth-graph2-task/releases/download/v1/wiki.sqlite)). Оставьте окно
+При первом запуске он сам скачает архив со статьями со [страницы релиза]([https://github.com/nsu-fipl/pw-sixth-task-graph2/releases/download/v1/wiki.sqlite](https://github.com/nsu-fipl/pw-sixth-graph2-task/releases/download/v1/wiki.sqlite). Оставьте окно
 открытым — сервер должен работать всё время.
 
 **Второе окно — ваш код:**
